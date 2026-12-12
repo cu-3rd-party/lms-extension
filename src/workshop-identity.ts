@@ -42,7 +42,16 @@ export async function resolveStudentId(sources: {
   fromBackground: () => Promise<StudentIdAnswer>;
   fromLmsTab: () => Promise<StudentIdAnswer | null>;
 }): Promise<string> {
-  let answer = await sources.fromBackground();
+  // В Firefox запрос из background к чужому домену идёт через CORS: LMS
+  // отвечает 401 без Access-Control-Allow-Origin, и fetch не возвращает
+  // статус, а бросает TypeError ("NetworkError"). Такой ответ трактуем как
+  // «background не может» и идём во вкладку LMS (как сделано для Safari).
+  let answer: StudentIdAnswer;
+  try {
+    answer = await sources.fromBackground();
+  } catch (_error) {
+    answer = { status: 401 };
+  }
   if (isAuthError(answer.status)) {
     const fromTab = await sources.fromLmsTab();
     if (!fromTab) throw new Error(LMS_TAB_REQUIRED);

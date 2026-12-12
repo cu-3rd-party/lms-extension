@@ -65,11 +65,16 @@ Workflow **Release** (`.forgejo/workflows/release.yml`) создаёт по те
 src/
 ├── background.ts          # Service worker: роутер навигации, авто-инжекция плагинов
 ├── grades-export.ts       # Сбор оценок для Excel: выполняется во вкладке LMS, без замыканий
+├── mcp/                   # MCP: расширение исполняет LMS-запросы от AI-агентов студента
+│   ├── mcp-calls.ts       # чистая логика: валидация вызова, URL, конфиг агента, backoff
+│   ├── mcp-api.ts         # клиент бекенда mcp.lmsapi.cu3rd.ru (device key, ключи, long-poll)
+│   └── mcp-loop.ts        # цикл исполнения в background + alarm-keepalive (флаг mcpEnabled)
 ├── popup/                 # UI попапа расширения: вкладки слева, настройки справа
 │   ├── popup.html         # разметка вкладок (.tab-panel) и стили
 │   ├── popup.js           # логика настроек; кнопки вкладок строит из .tab-panel
 │   ├── popup_frame.js     # помечает меню в iframe панели на странице (html.in-frame)
-│   ├── popup_loader.js
+│   ├── popup_loader.js    # грузит полифилл, затем popup.js и agent.js
+│   ├── agent.js           # вкладка «Агент»: ключи MCP, доступ агентов и режим только для чтения
 │   └── popup_dark.css
 ├── manifests/             # Манифесты расширения
 │   ├── manifest.json      # Chrome MV3

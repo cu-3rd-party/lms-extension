@@ -78,6 +78,31 @@ test('вкладка тоже не вошла — просим войти', asyn
   await expect(resolve({ status: 401 }, { status: 401 }).promise).rejects.toThrow(LOGIN_REQUIRED);
 });
 
+test('Firefox: CORS бросает NetworkError — id берётся из вкладки LMS', async () => {
+  let tabAsked = 0;
+  const promise = resolveStudentId({
+    fromBackground: async () => {
+      throw new TypeError('NetworkError when attempting to fetch resource.');
+    },
+    fromLmsTab: async () => {
+      tabAsked += 1;
+      return { status: 200, id: 'student-1' };
+    },
+  });
+  expect(await promise).toBe('student-1');
+  expect(tabAsked).toBe(1);
+});
+
+test('Firefox без вкладки LMS — просим её открыть, а не падаем NetworkError', async () => {
+  const promise = resolveStudentId({
+    fromBackground: async () => {
+      throw new TypeError('NetworkError when attempting to fetch resource.');
+    },
+    fromLmsTab: async () => null,
+  });
+  await expect(promise).rejects.toThrow(LMS_TAB_REQUIRED);
+});
+
 test('прочие ошибки LMS вкладку не будят', async () => {
   const run = resolve({ status: 502 }, { status: 200, id: 'student-1' });
   await expect(run.promise).rejects.toThrow('LMS: HTTP 502');

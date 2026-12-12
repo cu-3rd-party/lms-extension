@@ -135,6 +135,9 @@ if (typeof window.isPluginPageLoaderInitialized === 'undefined') {
 
     leftIframe = document.createElement('iframe');
     leftIframe.src = chrome.runtime.getURL('popup/popup.html');
+    // Iframe на чужом сайте (LMS): без allow Chrome запрещает navigator.clipboard
+    // внутри него, и кнопки «Копировать» в меню агента не работают.
+    leftIframe.allow = 'clipboard-write';
     // Меню — вкладки слева и настройки справа, при 980 px просторно обоим.
     // На узком экране попап сам переносит вкладки в полосу сверху.
     leftIframe.style.cssText = `flex: 1 1 auto; min-width: 320px; border: none;`;

@@ -781,6 +781,115 @@
         cursor: pointer;
       }
 
+      /* Вкладка «Агент»: свежий ключ и конфиг — монospace, ключ целиком. */
+      .agent-new-key {
+        margin-top: 12px;
+      }
+
+      /* Предупреждения вкладки «Агент»: честное использование и hosted-режим. */
+      .agent-disclaimer {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        font-size: 13px;
+        line-height: 1.45;
+        background: #fff8e6;
+        border: 1px solid #f0d68a;
+        border-radius: 8px;
+      }
+
+      .agent-disclaimer__close {
+        flex: none;
+        margin: -2px -4px 0 0;
+        padding: 0 6px;
+        border: 0;
+        background: none;
+        color: inherit;
+        font-size: 18px;
+        line-height: 1.2;
+        cursor: pointer;
+        opacity: 0.6;
+      }
+
+      .agent-disclaimer__close:hover {
+        opacity: 1;
+      }
+
+      /* display: flex перебивает UA-стиль [hidden] — возвращаем скрытие. */
+      .agent-disclaimer[hidden] {
+        display: none;
+      }
+
+      .agent-code {
+        margin: 4px 0 10px;
+        padding: 8px 10px;
+        font:
+          12px/1.5 ui-monospace,
+          'Cascadia Mono',
+          Consolas,
+          monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        background: #f8f8f8;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+      }
+
+      .agent-keys {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .agent-keys__item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border: 1px solid #e3e5e8;
+        border-radius: 8px;
+      }
+
+      .agent-keys__text {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .agent-keys__name {
+        overflow: hidden;
+        font-size: 13px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      .agent-keys__meta {
+        font-size: 12px;
+        color: #80868b;
+      }
+
+      .agent-keys__revoke {
+        flex: none;
+        padding: 4px 10px;
+        border: 1px solid #f3d0d0;
+        border-radius: 6px;
+        background: #fdf0f0;
+        color: #d93025;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .agent-keys__revoke:hover {
+        background: #f9e0e0;
+      }
+
       .status-text {
         margin-top: 8px;
         min-height: 18px;
@@ -1690,6 +1799,127 @@
           </div>
         </section>
 
+        <!-- АГЕНТ (MCP, src/mcp/) -->
+        <section class="tab-panel" data-tab="agent" data-title="Агент" hidden>
+          <h2 class="tab-title">Агент</h2>
+          <p class="tab-lead">Подключение AI-агента (Claude и др.) к вашей LMS.</p>
+
+          <p class="agent-disclaimer" id="agent-disclaimer">
+            <span>
+              <strong>Честная учёба.</strong> Мы не поддерживаем неакадемическое поведение: агент —
+              помощник для навигации по LMS, расписанию и материалам, а не способ сдать задание или
+              тест за вас. Всё, что агент делает от вашего имени, — ваша ответственность.
+            </span>
+            <button
+              type="button"
+              class="agent-disclaimer__close"
+              id="agent-disclaimer-close"
+              title="Скрыть"
+            >
+              ×
+            </button>
+          </p>
+
+          <div class="section">
+            <h3>Доступ агентов к LMS</h3>
+            <div class="toggle-container">
+              <span class="toggle-label"
+                >Доступ агентов к LMS
+                <span class="toggle-hint"
+                  >AI-агент сможет читать и изменять данные LMS от вашего имени, пока открыт
+                  браузер</span
+                ></span
+              >
+              <label class="switch">
+                <input type="checkbox" id="agent-enabled-toggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p class="status-text" id="agent-status"></p>
+            <div class="toggle-container">
+              <span class="toggle-label"
+                >Только чтение (read-only)
+                <span class="toggle-hint"
+                  >Агент видит ваши данные, но не может ничего изменить: изменяющие инструменты
+                  скрыты от него, а их вызовы отклоняются сервером</span
+                ></span
+              >
+              <label class="switch">
+                <input type="checkbox" id="agent-readonly-toggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p class="status-text" id="agent-readonly-status"></p>
+            <div class="toggle-container">
+              <span class="toggle-label"
+                >Агент работает без браузера
+                <span class="toggle-hint"
+                  >Сессия LMS переезжает на сервер, и агент отвечает даже при закрытом
+                  браузере</span
+                ></span
+              >
+              <label class="switch">
+                <input type="checkbox" id="agent-hosted-toggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p class="status-text" id="agent-hosted-status"></p>
+            <div class="toggle-container">
+              <span class="toggle-label"
+                >Чаты time.cu.ru для агента
+                <span class="toggle-hint"
+                  >Агент увидит ваши чаты и сможет писать в них от вашего имени через сервер</span
+                ></span
+              >
+              <label class="switch">
+                <input type="checkbox" id="agent-time-toggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p class="status-text" id="agent-time-status"></p>
+            <div class="toggle-container">
+              <span class="toggle-label"
+                >Интеграция с сервисами Яндекса (календарь, почта, контест)
+                <span class="toggle-hint"
+                  >Агент увидит ваш календарь, почту и посылки контеста и сможет отправлять решения
+                  от вашего имени через сервер</span
+                ></span
+              >
+              <label class="switch">
+                <input type="checkbox" id="agent-contest-toggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p class="status-text" id="agent-contest-status"></p>
+          </div>
+
+          <div class="section">
+            <h3>Ключи агентов</h3>
+            <p class="course-hint">
+              Ключ — это пароль агента к вашей LMS. Он показывается один раз при создании и хранится
+              только у вас: на сервере остаётся лишь его отпечаток. Каждому агенту — свой ключ,
+              чтобы потом отозвать именно его.
+            </p>
+            <button id="agent-create-btn" class="action-button">Создать ключ агента</button>
+
+            <!-- Появляется после создания: ключ и готовый конфиг видны один раз. -->
+            <div id="agent-new-key" class="agent-new-key" hidden>
+              <span class="setting-label">Ключ (показывается один раз):</span>
+              <pre class="agent-code" id="agent-new-key-value"></pre>
+              <span class="setting-label">Конфиг для Claude Code / Desktop:</span>
+              <pre class="agent-code" id="agent-new-key-config"></pre>
+              <div class="button-row">
+                <button id="agent-copy-config-btn" class="action-button">Копировать конфиг</button>
+                <button id="agent-copy-key-btn" class="action-button">Копировать ключ</button>
+              </div>
+              <p class="status-text" id="agent-copy-status"></p>
+            </div>
+
+            <ul class="agent-keys" id="agent-keys-list"></ul>
+            <p class="status-text" id="agent-keys-empty">Ключей пока нет.</p>
+          </div>
+        </section>
+
         <!-- НАСТРОЙКИ -->
         <section class="tab-panel" data-tab="settings" data-title="Настройки" hidden>
           <h2 class="tab-title">Настройки</h2>
@@ -1752,6 +1982,7 @@
 
     <script src="../plugins/course-view/gif_reencode.js"></script>
     <script src="../plugins/_shared/settings_registry.js"></script>
+    <!-- agent.js (вкладка «Агент») подключает popup_loader.js следом за popup.js. -->
     <script type="module" src="popup_loader.js"></script>
   </body>
 </html>

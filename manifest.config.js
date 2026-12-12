@@ -46,6 +46,11 @@ export default defineManifest({
     'https://lms.swap.cu3rd.ru/*',
     // https://github.com/cu-3rd-party/lms-workshop
     'https://lms.workshop.cu3rd.ru/*',
+    // Бекенд MCP: релеит вызовы AI-агентов студента в расширение (src/mcp/).
+    'https://mcp.lmsapi.cu3rd.ru/*',
+    // Мессенджер (форк Mattermost): расширение читает сессионную куку
+    // MMAUTHTOKEN для интеграции агента с чатами (src/mcp/mcp-time.ts).
+    'https://time.cu.ru/*',
     // Видеозаписи пар лежат в Контур.Толк (course-view/course_videos.js).
     'https://centraluniversity.ktalk.ru/*',
   ],
@@ -131,6 +136,7 @@ export default defineManifest({
         'icons/*.png',
         'popup/popup.html',
         'popup/popup.js',
+        'popup/agent.js',
         'popup/popup_frame.js',
         'gist_dark.css',
         'popup/popup_dark.css',
@@ -226,7 +232,18 @@ export default defineManifest({
   icons: {
     128: 'icons/icon128.png',
   },
+  // Firefox в MV3 не выдаёт host permissions автоматически, поэтому расширение
+  // запрашивает самое нужное для агента (LMS + бекенд MCP) по клику в попапе.
+  // В Chrome эти хосты уже в host_permissions, и Chrome считает такие optional-записи
+  // избыточными, поэтому optional_host_permissions нужен только Firefox.
   ...(BROWSER === 'firefox' && {
+    optional_host_permissions: [
+      'https://my.centraluniversity.ru/*',
+      'https://my.cu.ru/*',
+      'https://mcp.lmsapi.cu3rd.ru/*',
+      'https://time.cu.ru/*',
+      'https://contest.yandex.ru/*',
+    ],
     browser_specific_settings: {
       gecko: {
         id: 'cu-lms-enhancer@centraluniversity.ru',

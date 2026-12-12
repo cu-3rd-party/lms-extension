@@ -26,6 +26,7 @@ const TABS = [
   'Оценки',
   'Друзья',
   'Офлайн',
+  'Агент',
   'Настройки',
 ];
 
@@ -63,6 +64,12 @@ const TOGGLES: Record<string, string> = {
   'offline-solutions-toggle': 'Офлайн',
   'offline-tasks-toggle': 'Офлайн',
   'offline-timetable-toggle': 'Офлайн',
+  // Вкладка «Агент» (popup/agent.js): состояние живёт на сервере, тумблеры шлют MCP_*_SET.
+  'agent-enabled-toggle': 'Агент',
+  'agent-readonly-toggle': 'Агент',
+  'agent-hosted-toggle': 'Агент',
+  'agent-time-toggle': 'Агент',
+  'agent-contest-toggle': 'Агент',
   // Не из `toggles`: пишется сразу, а не по закрытию меню (см. popup.js).
   'metrics-toggle': 'Настройки',
 };

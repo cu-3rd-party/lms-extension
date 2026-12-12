@@ -100,9 +100,35 @@ body.dark-theme .setting-group {
 }
 
 body.dark-theme .notice,
-body.dark-theme .beta-banner {
+body.dark-theme .beta-banner,
+body.dark-theme .agent-disclaimer {
   background-color: #4a3f1f;
   color: #f5e2a8;
+}
+
+body.dark-theme .agent-disclaimer {
+  border-color: #6b5a26;
+}
+
+/* Свежий ключ агента и конфиг: тёмная поверхность вместо белой. */
+body.dark-theme .agent-code {
+  background: #2d2e31;
+  border-color: #5f6368;
+  color: #e8eaed;
+}
+
+body.dark-theme .agent-keys__item {
+  border-color: #5f6368;
+}
+
+body.dark-theme .agent-keys__revoke {
+  background: #3c2a2a;
+  border-color: #7a4444;
+  color: #f28b82;
+}
+
+body.dark-theme .agent-keys__revoke:hover {
+  background: #4a3232;
 }
 
 body.dark-theme .logo-preview {

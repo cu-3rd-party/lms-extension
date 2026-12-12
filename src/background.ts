@@ -14,6 +14,17 @@ import {
   stopOfflineSync,
 } from './offline/offline-sync';
 import { initOfflineEntry } from './offline/offline-entry';
+import {
+  initMcp,
+  mcpCreateKey,
+  mcpGetState,
+  mcpRevokeKey,
+  mcpSetEnabled,
+  mcpSetReadOnly,
+} from './mcp/mcp-loop';
+import { initMcpHosted, mcpHostedSetEnabled } from './mcp/mcp-hosted';
+import { initMcpYandex, mcpYandexSetEnabled } from './mcp/mcp-yandex';
+import { initMcpTime, mcpTimeSetEnabled } from './mcp/mcp-time';
 
 // У LMS два домена с раздельными сессиями, поэтому фоновые запросы идут на тот,
 // где пользователь сейчас работает: cookie другого домена нам недоступны и
@@ -37,6 +48,14 @@ initOfflineSync(() => lmsOrigin);
 // Вход в офлайн-копию без меню: my.centraluniversity.ru/offline (см.
 // offline/offline-entry.ts).
 initOfflineEntry();
+
+// MCP: расширение исполняет LMS-запросы, которые присылает бекенд агентов
+// (src/mcp/mcp-loop.ts). Origin нужен живым геттером — он меняется при
+// навигации между доменами LMS.
+initMcp({ lmsOrigin: () => lmsOrigin, lmsApi });
+initMcpHosted({ lmsOrigin: () => lmsOrigin });
+initMcpTime();
+initMcpYandex();
 
 void browser.storage.local.get(LMS_ORIGIN_KEY).then((data) => {
   const saved = data?.[LMS_ORIGIN_KEY];
@@ -128,6 +147,13 @@ type IncomingMessage =
   | { action: 'WORKSHOP_TRYON_END'; keep: boolean }
   | { action: 'GRADES_EXPORT_EXECUTE'; tabId?: number; archived?: boolean }
   | { action: 'OPEN_SAVE_PAGE'; id: string }
+  | { action: 'MCP_GET_STATE' }
+  | { action: 'MCP_SET_ENABLED'; enabled: boolean }
+  | { action: 'MCP_READONLY_SET'; enabled: boolean }
+  | { action: 'MCP_HOSTED_SET'; enabled: boolean }
+  | { action: 'MCP_YANDEX_SET'; enabled: boolean }
+  | { action: 'MCP_CREATE_KEY'; name: string }
+  | { action: 'MCP_REVOKE_KEY'; id: string }
   | { action: 'OFFLINE_STATUS' }
   | { action: 'OFFLINE_SYNC_NOW' }
   | { action: 'OFFLINE_STOP' }
@@ -144,8 +170,7 @@ const SWAP_BACKEND_ORIGIN = 'https://lms.swap.cu3rd.ru';
 const KTALK_ORIGIN = 'https://centraluniversity.ktalk.ru';
 
 type KtalkInfoResult =
-  | { ok: true; items: unknown[] }
-  | { ok: false; status: number; error?: string };
+  { ok: true; items: unknown[] } | { ok: false; status: number; error?: string };
 
 /**
  * Работает внутри вкладки Толка (browser.scripting.executeScript сериализует
@@ -1968,6 +1993,55 @@ browser.runtime.onMessage.addListener(((
 
   if (request.action === 'WORKSHOP_FOCUS_LMS') {
     respondWith(sendResponse, focusLmsTab(lmsOrigin));
+    return true;
+  }
+
+  // --- MCP: ДОСТУП АГЕНТОВ К LMS (см. mcp/mcp-loop.ts) ---
+  if (request.action === 'MCP_GET_STATE') {
+    respondWith(sendResponse, mcpGetState());
+    return true;
+  }
+  if (request.action === 'MCP_SET_ENABLED') {
+    respondWith(sendResponse, mcpSetEnabled((request as { enabled?: unknown }).enabled === true));
+    return true;
+  }
+  if (request.action === 'MCP_READONLY_SET') {
+    respondWith(sendResponse, mcpSetReadOnly((request as { enabled?: unknown }).enabled === true));
+    return true;
+  }
+  if (request.action === 'MCP_HOSTED_SET') {
+    respondWith(
+      sendResponse,
+      mcpHostedSetEnabled((request as { enabled?: unknown }).enabled === true)
+    );
+    return true;
+  }
+  if (request.action === 'MCP_TIME_SET') {
+    respondWith(
+      sendResponse,
+      mcpTimeSetEnabled((request as { enabled?: unknown }).enabled === true)
+    );
+    return true;
+  }
+  if (request.action === 'MCP_YANDEX_SET') {
+    respondWith(
+      sendResponse,
+      mcpYandexSetEnabled((request as { enabled?: unknown }).enabled === true)
+    );
+    return true;
+  }
+  if (request.action === 'MCP_CREATE_KEY') {
+    const name = (request as { name?: unknown }).name;
+    respondWith(sendResponse, mcpCreateKey(typeof name === 'string' && name ? name : 'Claude'));
+    return true;
+  }
+  if (request.action === 'MCP_REVOKE_KEY') {
+    const id = (request as { id?: unknown }).id;
+    if (typeof id !== 'string' || !/^[\w-]+$/.test(id)) {
+      sendResponse({ success: false, error: 'bad id' });
+      return true;
+    }
+    respondWith(sendResponse, mcpRevokeKey(id));
     return true;
   }
 
