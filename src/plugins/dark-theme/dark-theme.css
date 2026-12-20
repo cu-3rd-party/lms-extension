@@ -12135,6 +12135,10 @@ tui-input-phone-international[data-size='s'] .t-country-select.t-country-select 
   text-decoration: none;
 }
 
+cu-notification-in-app-list a.cu-link {
+  border-bottom: none;
+}
+
 .cu-link_primary_on-dark,
 .cu-link_primary_on-dark:visited {
   color: var(--text-primary-on-dark);
