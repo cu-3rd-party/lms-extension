@@ -100,6 +100,10 @@ if (typeof window.cuLmsSettings === 'undefined') {
     bool('emojiHeartsEnabled', 'appearance'),
     bool('oldCoursesDesignToggle', 'appearance'),
     bool('customLogoToggle', 'appearance'),
+    // Отключает автомасштаб интерфейса LMS (zoom на cu-header / font-size на
+    // html) — header_autoscale.js. По умолчанию включено: возвращаем вид LMS
+    // до автоскейла.
+    bool('disableHeaderAutoScale', 'appearance', true),
     bool('customBackgroundToggle', 'appearance'),
     choice('stickerObjectFit', 'appearance', ['cover', 'contain', 'fill', 'scale-down'], 'cover'),
     range('stickerScale', 'appearance', 25, 400, 100),

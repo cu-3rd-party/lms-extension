@@ -143,6 +143,7 @@ export default defineManifest({
         'styles.css',
         'plugins/_shared/course_names.js',
         'plugins/_shared/custom_logo.js',
+        'plugins/_shared/header_autoscale.js',
         'plugins/_shared/background_scopes.js',
         'plugins/_shared/custom_background.js',
         'plugins/_shared/background_editor.js',

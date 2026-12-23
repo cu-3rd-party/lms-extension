@@ -15,6 +15,7 @@ const manifest = {
     // и логотипу: по ним он узнаёт, стоит ли где-то своя картинка фона.
     'plugins/_shared/background_scopes.js',
     'plugins/_shared/custom_logo.js',
+    'plugins/_shared/header_autoscale.js',
     'plugins/_shared/custom_background.js',
     // Редактору фона — пережатие гифок; файл защищён от повторной загрузки,
     // так что со страницами курсов, где он тоже нужен, не конфликтует.

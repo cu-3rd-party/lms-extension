@@ -30,6 +30,7 @@ export const FEATURE_TOGGLES: Readonly<Record<string, boolean>> = {
   emojiHeartsEnabled: false,
   oldCoursesDesignToggle: false,
   customLogoToggle: false,
+  disableHeaderAutoScale: true,
   customBackgroundToggle: false,
   customThemeToggle: false,
   customCourseNamesToggle: false,

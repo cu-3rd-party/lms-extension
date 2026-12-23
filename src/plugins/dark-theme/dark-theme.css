@@ -418,8 +418,11 @@ tui-dropdown .t-checkmark {
   filter: invert(1) !important;
 }
 
-tui-dropdown .t-bars {
-  background-color: var(--culms-dark-bg-transparent) !important;
+/* Трек скролла в Taiga по умолчанию прозрачный — виден только ползунок.
+   Заливка трека цветом `--culms-dark-scrollbar-track` рисовала серую рамку
+   вокруг выпадающего списка (и меню профиля) — оставляем трек прозрачным. */
+tui-dropdown .t-bar {
+  background-color: transparent !important;
 }
 
 tui-dropdown .t-thumb {
@@ -634,8 +637,9 @@ tui-dropdown input[tuicheckbox] {
   filter: invert(1) !important;
 }
 
+/* См. выше: трек скролла прозрачный, иначе видна серая рамка. */
 tui-dropdown .t-bar {
-  background-color: var(--culms-dark-scrollbar-track) !important;
+  background-color: transparent !important;
 }
 
 tui-dropdown .t-thumb {
@@ -12127,13 +12131,11 @@ tui-input-phone-international[data-size='s'] .t-country-select.t-country-select 
   --cu-label-font-color: var(--text-tertiary);
 }
 
-.cu-link {
-  border-bottom: 1px solid currentColor;
-  font-family: inherit;
-  color: currentColor;
-  font-size: inherit;
-  text-decoration: none;
-}
+/* `.cu-link` намеренно не дублируем: в LMS его `border-bottom: 1px solid`
+   снимает правило `[tuilink]:where([data-tui-version])` (border-bottom-style:
+   none), которое идёт в том же файле позже и с той же специфичностью. Копия
+   здесь подключается после стилей LMS и перебивает этот сброс — ссылки
+   (логотип, хлебные крошки, названия заданий) снова получают подчёркивание. */
 
 .cu-link_primary_on-dark,
 .cu-link_primary_on-dark:visited {
@@ -16569,4 +16571,169 @@ cu-course-content .theme-details .icon-container {
 
 cu-course-content .theme-details .icon-container tui-icon {
   color: var(--culms-dark-text-primary) !important;
+}
+
+/* --- Страница «Мероприятия» (/events) --- */
+
+/* У layout-обёртки и body оставался светлый фон сайта rgb(230, 230, 230) —
+   он проглядывал по краям и при прокрутке. */
+body,
+cu-sidebar-layout {
+  background-color: var(--culms-dark-bg-primary) !important;
+}
+
+/* Страница собрана на дизайн-системе сайта (cu-site-*), и от её токенов
+   зависит не только контент, но и цвет текста шапки/логотипа и body. LMS
+   держит светлые значения на `:root[data-theme='light']` — перебиваем тем же
+   селектором, `!important` страхует от лениво подгруженных стилей Angular. */
+:root,
+:root[data-theme='light'] {
+  --cu-site-text-primary-normal: var(--culms-dark-text-primary) !important;
+  --cu-site-text-secondary-normal: var(--culms-dark-text-tertiary) !important;
+  --cu-site-border-normal: var(--culms-dark-border-secondary) !important;
+  --cu-site-badge-text-color: var(--culms-dark-text-secondary) !important;
+  --cu-site-base-secondary-normal: var(--culms-dark-bg-hover) !important;
+  --cu-site-base-background: var(--culms-dark-bg-secondary) !important;
+  --event-card-preview-bg: var(--culms-dark-bg-secondary) !important;
+  --event-card-status-bg: var(--culms-dark-bg-secondary) !important;
+  --event-card-status-border: var(--culms-dark-border-primary) !important;
+  --event-card-status-text: var(--culms-dark-text-tertiary) !important;
+  --cu-switch-color-default: var(--culms-dark-text-tertiary) !important;
+  --cu-switch-color-hover-default: var(--culms-dark-text-secondary) !important;
+  --cu-switch-background-color-default: var(--culms-dark-bg-hover) !important;
+  --cu-switch-background-color-hover-default: var(--culms-dark-bg-hover-light) !important;
+}
+
+cu-hub-events-feature-events-list .header,
+cu-hub-events-feature-events-list .filter__only-my {
+  color: var(--culms-dark-text-primary) !important;
+}
+
+/* У карточки свой набор --event-card-* на хосте компонента (атрибут
+   [_nghost-ng-…]) — без !important локальные значения сильнее, и кнопка
+   «Подробнее» остаётся светлой. */
+cu-events-ui-event-card {
+  --event-card-bg: var(--culms-dark-bg-secondary) !important;
+  --event-card-bg-hover: var(--culms-dark-bg-hover) !important;
+  --event-card-preview-bg: var(--culms-dark-bg-hover) !important;
+  --event-card-border: var(--culms-dark-border-primary) !important;
+  --event-card-text-primary: var(--culms-dark-text-primary) !important;
+  --event-card-text-secondary: var(--culms-dark-text-tertiary) !important;
+  --event-card-accent: var(--culms-dark-text-link-hover) !important;
+  --event-card-status-bg: var(--culms-dark-bg-secondary) !important;
+  --event-card-status-text: var(--culms-dark-text-tertiary) !important;
+  --event-card-status-border: var(--culms-dark-border-primary) !important;
+  --event-card-secondary-bg: var(--culms-dark-bg-hover) !important;
+  --event-card-button-bg: var(--culms-dark-bg-hover) !important;
+}
+
+cu-events-ui-event-card.card {
+  background-color: var(--culms-dark-bg-secondary) !important;
+  border-color: var(--culms-dark-border-primary) !important;
+  color: var(--culms-dark-text-primary) !important;
+}
+
+cu-events-ui-event-card .card-link,
+cu-events-ui-event-card .card-body,
+cu-events-ui-event-card .card-title {
+  color: var(--culms-dark-text-primary) !important;
+}
+
+cu-events-ui-event-card .card-top__img {
+  background-color: var(--culms-dark-bg-hover) !important;
+}
+
+cu-events-ui-event-card .card-top__status {
+  background: var(--culms-dark-bg-secondary) !important;
+  border-color: var(--culms-dark-border-primary) !important;
+}
+
+cu-events-ui-event-card .card-top__status-label {
+  color: var(--culms-dark-text-tertiary) !important;
+}
+
+cu-events-ui-event-card .card-meta__format {
+  color: var(--culms-dark-text-link-hover) !important;
+}
+
+cu-events-ui-event-card .card-meta__dot {
+  background-color: var(--culms-dark-text-link-hover) !important;
+}
+
+cu-events-ui-event-card .card-meta__dates {
+  color: var(--culms-dark-text-tertiary) !important;
+}
+
+cu-events-ui-event-card .card-meta__date {
+  color: var(--culms-dark-text-primary) !important;
+}
+
+cu-events-ui-event-card .badge-outline {
+  border-color: var(--culms-dark-border-hover-light) !important;
+  color: var(--culms-dark-text-secondary) !important;
+}
+
+cu-events-ui-event-card .badge-text {
+  color: inherit !important;
+}
+
+cu-events-ui-event-card .card-cta {
+  color: var(--culms-dark-text-primary) !important;
+}
+
+cu-events-ui-event-card .card-cta .content,
+cu-events-ui-event-card .card-cta .button-content,
+cu-events-ui-event-card .card-cta .text__char {
+  color: var(--culms-dark-text-primary) !important;
+  -webkit-text-fill-color: var(--culms-dark-text-primary) !important;
+}
+
+/* --- Страница отдельного мероприятия (/events/{slug}) --- */
+
+/* Заголовок «О мероприятии»: компонент задаёт --section-heading-color
+   отдельно для светлой темы (#3d3d3d) на своём хосте. */
+cu-hub-events-feature-event-view .section-title,
+cu-hub-events-ui-event-view .section-title {
+  color: var(--culms-dark-text-primary) !important;
+}
+
+cu-hub-events-ui-event-view .info__dot {
+  background-color: var(--culms-dark-bg-primary) !important;
+}
+
+cu-hub-events-ui-event-view .info__dot::after {
+  background: var(--culms-dark-text-tertiary) !important;
+}
+
+/* Главная кнопка «Зарегистрироваться» над заголовком */
+cu-hub-events-ui-event-view-top-buttons {
+  --cu-site-base-primary-normal: var(--accent) !important;
+  --cu-site-base-primary-hover: var(--accent-hover) !important;
+  --cu-site-base-primary-pressed: var(--accent-pressed) !important;
+}
+
+/* Форма регистрации Bitrix24: у компонента свой набор --b24-* для светлой
+   темы на хосте cu-bitrix-form[data-theme="light"]. */
+cu-bitrix-form {
+  --b24-background: var(--culms-dark-bg-primary) !important;
+  --b24-border: var(--culms-dark-border-secondary) !important;
+  --b24-state-bg: var(--culms-dark-bg-secondary) !important;
+  --b24-text-primary: var(--culms-dark-text-primary) !important;
+  --b24-text-secondary: var(--culms-dark-text-tertiary) !important;
+  --b24-text-tertiary: var(--culms-dark-text-tertiary) !important;
+  --b24-error: #f97066 !important;
+  --b24-text-on-control: var(--culms-dark-text-primary) !important;
+  --b24-text-on-header: var(--culms-dark-text-primary) !important;
+  --b24-input-text: var(--culms-dark-text-primary) !important;
+  --b24-negative-pale: #e63f072e !important;
+  --b24-neutral-pressed: rgba(255, 255, 255, 0.08) !important;
+  --b24-primary-bg: var(--accent) !important;
+  --b24-primary-text: var(--culms-dark-text-primary) !important;
+  --b24-file-bg: var(--culms-dark-bg-primary) !important;
+  --b24-file-border: var(--culms-dark-text-link-hover) !important;
+}
+
+cu-bitrix-form .b24-form a,
+cu-bitrix-form .b24-form-field-agreement-link {
+  color: var(--culms-dark-text-link-hover) !important;
 }
