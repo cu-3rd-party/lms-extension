@@ -143,19 +143,19 @@ const API: Record<string, unknown> = {
       },
     ],
   },
-  '/api/micro-lms/v0/attendance/learn/courses': [
+  '/api/micro-lms/attendance/learn/courses': [
     {
       courseId: COURSE.id,
       courseName: COURSE.name,
-      isVisibleForStudents: true,
-      stats: { percent: 80, attendedCount: 8, enrolledCount: 10 },
+      attendanceEnabled: true,
+      stats: { percent: 80, attendeeCount: 8, participantCount: 10 },
     },
     // Невыбранный курс: в списках LMS он есть, на странице офлайн его быть не должно.
     {
       courseId: SKIPPED.id,
       courseName: SKIPPED.name,
-      isVisibleForStudents: true,
-      stats: { percent: 50, attendedCount: 1, enrolledCount: 2 },
+      attendanceEnabled: true,
+      stats: { percent: 50, attendeeCount: 1, participantCount: 2 },
     },
   ],
   '/api/micro-lms/students/me': {
@@ -437,7 +437,7 @@ test('LMS ожила — «Остановить» прерывает, «Скач
   for (const path of [
     '/api/micro-lms/performance/',
     '/api/micro-lms/gradebook',
-    '/api/micro-lms/v0/attendance/',
+    '/api/micro-lms/attendance/',
     '/student-performance',
     '/exercises',
   ]) {

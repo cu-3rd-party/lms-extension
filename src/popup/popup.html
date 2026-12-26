@@ -229,6 +229,20 @@
         color: #80868b;
       }
 
+      /* Предупреждение о нестабильной интеграции рядом с пояснением. */
+      .toggle-warning {
+        display: inline-block;
+        margin-left: 4px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background-color: #fff4d6;
+        color: #8a6200;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.5;
+        white-space: nowrap;
+      }
+
       .switch {
         position: relative;
         display: inline-block;
@@ -1021,8 +1035,8 @@
               <span class="toggle-label"
                 >Отключить автомасштаб шапки
                 <span class="toggle-hint"
-                  >LMS растягивает и сжимает шапку под ширину окна — с галочкой она
-                  всегда обычного размера</span
+                  >LMS растягивает и сжимает шапку под ширину окна — с галочкой она всегда обычного
+                  размера</span
                 ></span
               >
               <label class="switch">
@@ -1513,7 +1527,11 @@
             <div class="toggle-container">
               <span class="toggle-label"
                 >AKHCheck
-                <span class="toggle-hint">Бейдж статуса AKHCheck в списке задач</span></span
+                <span class="toggle-hint"
+                  >Бейдж статуса AKHCheck в списке задач<span class="toggle-warning"
+                    >может не работать</span
+                  ></span
+                ></span
               >
               <label class="switch">
                 <input type="checkbox" id="akh-integration-toggle" />
@@ -1528,7 +1546,9 @@
               <span class="toggle-label"
                 >Яндекс.Контест
                 <span class="toggle-hint"
-                  >Бейдж «решено/всего» у задач со ссылкой на контест</span
+                  >Бейдж «решено/всего» у задач со ссылкой на контест<span class="toggle-warning"
+                    >может не работать</span
+                  ></span
                 ></span
               >
               <label class="switch">

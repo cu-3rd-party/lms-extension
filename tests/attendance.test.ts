@@ -105,29 +105,29 @@ const COURSES = [
     courseId: 10,
     courseName: '🔴 Математический анализ. Основной уровень',
     studentStatus: 'required',
-    isVisibleForStudents: true,
-    stats: { percent: 19, attendedCount: 5, enrolledCount: 26 },
+    attendanceEnabled: true,
+    stats: { percent: 19, attendeeCount: 5, participantCount: 26 },
   },
   {
     courseId: 11,
     courseName: 'Линейная алгебра и геометрия',
     studentStatus: 'required',
-    isVisibleForStudents: true,
-    stats: { percent: 15, attendedCount: 2, enrolledCount: 13 },
+    attendanceEnabled: true,
+    stats: { percent: 15, attendeeCount: 2, participantCount: 13 },
   },
   {
     courseId: 12,
     courseName: '🔴 Теория вероятностей. Основной уровень',
     studentStatus: 'required',
-    isVisibleForStudents: false,
+    attendanceEnabled: false,
     stats: null,
   },
   {
     courseId: 13,
     courseName: 'Английский язык 204S3',
     studentStatus: 'required',
-    isVisibleForStudents: true,
-    stats: { percent: 10, attendedCount: 1, enrolledCount: 10 },
+    attendanceEnabled: true,
+    stats: { percent: 10, attendeeCount: 1, participantCount: 10 },
   },
 ];
 
@@ -192,7 +192,7 @@ const requests: string[] = [];
 function api(url: URL): { status?: number; json: unknown } {
   const path = url.pathname;
   requests.push(path);
-  if (path === '/api/micro-lms/v0/attendance/learn/courses') return { json: COURSES };
+  if (path === '/api/micro-lms/attendance/learn/courses') return { json: COURSES };
   if (path === '/api/micro-lms/students/me/timetables') {
     const byCourse = new Map<number, Series[]>();
     for (const s of SERIES) byCourse.set(s.courseId, [...(byCourse.get(s.courseId) || []), s]);
@@ -242,21 +242,26 @@ function api(url: URL): { status?: number; json: unknown } {
       })),
     };
   }
-  let m = path.match(
-    /^\/api\/micro-lms\/calendar-events\/learn\/courses\/(\d+)\/events\/(\d{4}-\d{2}-\d{2})$/
-  );
-  if (m) return { json: eventsOn(Number(m[1]), m[2]) };
-  m = path.match(
-    /^\/api\/micro-lms\/v0\/attendance\/learn\/courses\/(\d+)\/events\/(\d{4}-\d{2}-\d{2})$/
+  const m = path.match(
+    /^\/api\/micro-lms\/attendance\/learn\/courses\/(\d+)\/occurrences\/(\d{4}-\d{2}-\d{2})$/
   );
   if (m) {
     const course = COURSES.find((c) => c.courseId === Number(m![1]));
-    if (!course?.isVisibleForStudents)
-      return { status: 403, json: { title: 'Forbidden', status: 403 } };
+    if (!course?.attendanceEnabled) return { status: 403, json: { title: 'Forbidden', status: 403 } };
     return {
-      json: eventsOn(Number(m[1]), m[2])
-        .map((e) => e.eventId)
-        .filter((id) => VISITED.has(`${m![2]}/${id}`)),
+      json: {
+        events: eventsOn(Number(m[1]), m[2]).map((e) => ({
+          eventId: e.eventId,
+          startTime: e.startTime,
+          endTime: e.endTime,
+          eventType: e.eventType,
+          rowNumber: e.rowNumber,
+          locationTitle: e.locationTitle,
+          teachers: (e.hosts as { name: string }[]).map((h) => h.name.trim()),
+          isParticipant: e.isParticipant,
+          isAttendee: VISITED.has(`${m![2]}/${e.eventId}`),
+        })),
+      },
     };
   }
   return { status: 404, json: null };
@@ -277,10 +282,10 @@ const listHtml = (archived: boolean) => `
     <tbody>${COURSES.map(
       (
         c
-      ) => `<tr class="course-row${c.isVisibleForStudents ? '' : ' is-unavailable'}" data-id="${c.courseId}" tabindex="0">
+      ) => `<tr class="course-row${c.attendanceEnabled ? '' : ' is-unavailable'}" data-id="${c.courseId}" tabindex="0">
         <td class="name-cell"><span>${c.courseName}</span></td><td> Обязательный </td>
-        <td><span class="visibility-chip">${c.isVisibleForStudents ? 'Доступна' : 'Недоступна'}</span></td>
-        <td> ${c.stats ? `${c.stats.attendedCount} из ${c.stats.enrolledCount} (${c.stats.percent}%)` : '-'} </td></tr>`
+        <td><span class="visibility-chip">${c.attendanceEnabled ? 'Доступна' : 'Недоступна'}</span></td>
+        <td> ${c.stats ? `${c.stats.attendeeCount} из ${c.stats.participantCount} (${c.stats.percent}%)` : '-'} </td></tr>`
     ).join('')}</tbody></table>
   </fieldset></tui-loader></cu-courses-attendance>`;
 
@@ -452,7 +457,7 @@ test('в родной колонке «За весь семестр» — про
   await expect(legend).toContainText('Посещаемость отмечают с 21 сентября');
 
   // Дни до 21.09 у LMS даже не спрашиваем.
-  const early = requests.filter((r) => /\/events\/2026-09-(0\d|1\d|20)$/.test(r));
+  const early = requests.filter((r) => /\/occurrences\/2026-09-(0\d|1\d|20)$/.test(r));
   expect(early).toEqual([]);
 
   // В архиве ни дописок, ни подписи, ни «Всего».
@@ -675,14 +680,14 @@ test('страница курса: если своей пары в день не
 test('прошедшие дни берутся из кеша: повторный заход почти без запросов', async ({ page }) => {
   await open(page, LIST + '#summary');
   await expect(view(page).locator('tbody tr')).toHaveCount(3);
-  const first = requests.filter((r) => r.includes('/events/')).length;
+  const first = requests.filter((r) => r.includes('/occurrences/')).length;
 
   requests.length = 0;
   await page.reload();
   await page.addStyleTag({ content: CSS });
   for (const script of SCRIPTS) await page.addScriptTag({ content: script });
   await expect(view(page).locator('tbody tr')).toHaveCount(3);
-  const second = requests.filter((r) => r.includes('/events/')).length;
+  const second = requests.filter((r) => r.includes('/occurrences/')).length;
 
   // Окончательные — старше 8 дней; заново спрашиваются только свежие.
   expect(second).toBeGreaterThan(0);

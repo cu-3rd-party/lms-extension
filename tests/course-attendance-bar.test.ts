@@ -42,14 +42,14 @@ const COURSES = [
     courseId: 1142,
     courseName: 'Основы бизнес-аналитики',
     studentStatus: 'required',
-    isVisibleForStudents: true,
-    stats: { percent: 8, attendedCount: 1, enrolledCount: 13 },
+    attendanceEnabled: true,
+    stats: { percent: 8, attendeeCount: 1, participantCount: 13 },
   },
   {
     courseId: 1143,
     courseName: 'Закрытый курс',
     studentStatus: 'required',
-    isVisibleForStudents: false,
+    attendanceEnabled: false,
     stats: null,
   },
 ];
@@ -70,7 +70,7 @@ const mondayEvent = (date: string) => ({
 
 function api(url: URL): { status?: number; json: unknown } {
   const path = url.pathname;
-  if (path === '/api/micro-lms/v0/attendance/learn/courses') return { json: COURSES };
+  if (path === '/api/micro-lms/attendance/learn/courses') return { json: COURSES };
   if (path === '/api/micro-lms/students/me/timetables') {
     return {
       json: [
@@ -103,17 +103,33 @@ function api(url: URL): { status?: number; json: unknown } {
       ],
     };
   }
-  let m = path.match(
-    /^\/api\/micro-lms\/calendar-events\/learn\/courses\/1142\/events\/(\d{4}-\d{2}-\d{2})$/
+  const m = path.match(
+    /^\/api\/micro-lms\/attendance\/learn\/courses\/(\d+)\/occurrences\/(\d{4}-\d{2}-\d{2})$/
   );
   if (m) {
-    const monday = new Date(m[1] + 'T12:00:00Z').getUTCDay() === 1;
-    return { json: monday ? [mondayEvent(m[1])] : [] };
+    if (Number(m[1]) !== 1142) return { status: 403, json: { title: 'Forbidden', status: 403 } };
+    const monday = new Date(m[2] + 'T12:00:00Z').getUTCDay() === 1;
+    const base = mondayEvent(m[2]);
+    return {
+      json: {
+        events: monday
+          ? [
+              {
+                eventId: base.eventId,
+                startTime: base.startTime,
+                endTime: base.endTime,
+                eventType: base.eventType,
+                rowNumber: base.rowNumber,
+                locationTitle: base.locationTitle,
+                teachers: base.hosts.map((h) => h.name.trim()),
+                isParticipant: base.isParticipant,
+                isAttendee: m[2] === '2026-09-21',
+              },
+            ]
+          : [],
+      },
+    };
   }
-  m = path.match(
-    /^\/api\/micro-lms\/v0\/attendance\/learn\/courses\/1142\/events\/(\d{4}-\d{2}-\d{2})$/
-  );
-  if (m) return { json: m[1] === '2026-09-21' ? ['bi-mon'] : [] };
   return { status: 404, json: null };
 }
 

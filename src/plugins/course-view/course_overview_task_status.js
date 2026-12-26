@@ -77,6 +77,16 @@ function injectBadgeStyles() {
     
     /* Задано */
     cu-task-state-badge.state-chip.task-state_neutral { background-color: #F4F4F5; color: #6B7280; }
+
+    /* Несколько заданий в одном лонгриде — ряд чипов без переноса. */
+    .culms-overview-chips {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex: 0 0 auto;
+        margin-left: 12px;
+        white-space: nowrap;
+    }
   `;
   document.head.appendChild(style);
 }
@@ -113,34 +123,49 @@ async function activateCourseOverviewTaskStatus() {
     });
 
     const longreadToTaskMap = {};
+    const perfByExercise = new Map(
+      (performanceData.tasks || []).map((task) => [task.exerciseId, task])
+    );
 
     for (const [longreadId, exercises] of Object.entries(exercisesByLongread)) {
-      const targetExercise = exercises[exercises.length - 1];
-      const taskPerf = performanceData.tasks.find((t) => t.exerciseId === targetExercise.id);
+      const tasks = [];
 
-      if (taskPerf) {
+      for (const exercise of exercises) {
+        const taskPerf = perfByExercise.get(exercise.id);
+        if (!taskPerf) continue;
+
         // Скип хранится по id задачи (см. tasks_fix.js): названия внутри курса
         // не уникальны. `student-performance` отдаёт тот же id, что и
         // `/tasks/student`, поэтому ключи сходятся. Старые ключи-названия
         // продолжаем понимать ради уже скипнутых заданий.
         const idIdentifier = taskPerf.id != null ? `id:${taskPerf.id}` : null;
-        const taskIdentifier = getTaskIdentifier(targetExercise.name, courseName);
-        const legacyTaskIdentifier = getLegacyTaskIdentifier(targetExercise.name, courseName);
+        const taskIdentifier = getTaskIdentifier(exercise.name, courseName);
+        const legacyTaskIdentifier = getLegacyTaskIdentifier(exercise.name, courseName);
 
         let state = taskPerf.state;
         const score = Number(
           Math.min((taskPerf.score || 0) + (taskPerf.extraScore || 0), 10).toFixed(2)
         );
 
-        if (
+        const isSkipped =
           (idIdentifier && skippedTasks.has(idIdentifier)) ||
           skippedTasks.has(taskIdentifier) ||
-          skippedTasks.has(legacyTaskIdentifier)
-        ) {
+          skippedTasks.has(legacyTaskIdentifier);
+
+        // Если задача уже получила итоговую оценку (проверена или «Не сдано»
+        // с баллом 0), «Метод скипа» не показываем — сразу итоговый балл.
+        // Скип-чип — только для задач без оценки (Задано, В работе, На проверке…).
+        const isGraded = state === 'evaluated' || state === 'failed';
+        const showScore = isSkipped && isGraded;
+        if (isSkipped && !isGraded) {
           state = 'skipped';
         }
 
-        longreadToTaskMap[longreadId] = { state: state, score: score };
+        tasks.push({ state: state, score: score, name: exercise.name || '', showScore });
+      }
+
+      if (tasks.length) {
+        longreadToTaskMap[longreadId] = tasks;
       }
     }
 
@@ -160,6 +185,73 @@ async function activateCourseOverviewTaskStatus() {
   }
 }
 
+function badgeForTask(task) {
+  const state = task.state;
+  const score = task.score;
+  let badgeClass, badgeText;
+  let hasCircle = true;
+  let customStyle = '';
+
+  if (task.showScore) {
+    // Задача под скипом, но уже с итоговой оценкой — сразу балл.
+    return {
+      badgeClass: state === 'failed' ? 'task-state_negative' : 'task-state_positive',
+      badgeText: `${score}/10`,
+      hasCircle: false,
+      customStyle: '',
+      state,
+    };
+  }
+
+  switch (state) {
+    case 'backlog':
+      badgeClass = 'task-state_neutral';
+      badgeText = 'Задано';
+      break;
+    case 'inProgress':
+      badgeClass = 'task-state_warning';
+      badgeText = 'В работе';
+      break;
+    case 'submitted':
+    case 'hasSolution':
+      badgeClass = 'task-state_positive';
+      badgeText = 'Решение прикреплено';
+      break;
+    case 'reworking':
+    case 'revision':
+      badgeClass = 'task-state_negative';
+      badgeText = 'Можно доработать';
+      break;
+    case 'review':
+      badgeClass = 'task-state_base';
+      badgeText = 'На проверке';
+      break;
+    case 'failed':
+      badgeClass = 'task-state_negative';
+      badgeText = 'Не сдано';
+      hasCircle = false; // У "Не сдано" кружка нет
+      break;
+    case 'evaluated':
+      badgeClass = 'task-state_positive';
+      badgeText = `${score}/10`;
+      hasCircle = false; // У оценки кружка нет
+      break;
+    case 'skipped':
+      badgeClass = 'task-state_neutral';
+      badgeText = 'Метод скипа';
+      hasCircle = false;
+      // Для кастомного скипа оставляем жесткий фиолетовый
+      customStyle =
+        'background-color: #b516d7 !important; color: white !important; border: none !important;';
+      break;
+    default:
+      return null;
+  }
+
+  if (!badgeText) return null;
+  return { badgeClass, badgeText, hasCircle, customStyle, state };
+}
+
 function addStatusChips(container, longreadToTaskMap) {
   const longreadLinks = container.querySelectorAll('a.longread');
 
@@ -168,78 +260,40 @@ function addStatusChips(container, longreadToTaskMap) {
     if (!hrefMatch) return;
 
     const longreadId = parseInt(hrefMatch[1]);
-    const taskData = longreadToTaskMap[longreadId];
+    const tasks = longreadToTaskMap[longreadId];
+    const existingChips = link.querySelector('.culms-overview-chips');
+    // Чипы старой версии плагина вешались прямо на ссылку — подчищаем их.
+    const legacyChips = Array.from(link.querySelectorAll('.state-chip')).filter(
+      (chip) => chip.parentElement === link
+    );
 
-    const existingChip = link.querySelector('.state-chip');
+    const rendered = (Array.isArray(tasks) ? tasks : [])
+      .map((task) => {
+        const badge = badgeForTask(task);
+        return badge ? { ...badge, name: task.name || '' } : null;
+      })
+      .filter(Boolean);
 
-    if (!taskData) {
-      if (existingChip) existingChip.remove();
+    if (!rendered.length) {
+      existingChips?.remove();
+      legacyChips.forEach((chip) => chip.remove());
       return;
     }
 
-    const state = taskData.state;
-    const score = taskData.score;
+    const signature = JSON.stringify(
+      rendered.map((chip) => [chip.state, chip.badgeText, chip.name])
+    );
 
-    if (existingChip) {
-      if (
-        existingChip.dataset.longreadId === String(longreadId) &&
-        existingChip.dataset.state === state
-      ) {
-        return;
-      }
-      existingChip.remove();
+    if (
+      existingChips &&
+      existingChips.dataset.longreadId === String(longreadId) &&
+      existingChips.dataset.signature === signature
+    ) {
+      return;
     }
 
-    let badgeClass, badgeText;
-    let hasCircle = true;
-    let customStyle = '';
-
-    switch (state) {
-      case 'backlog':
-        badgeClass = 'task-state_neutral';
-        badgeText = 'Задано';
-        break;
-      case 'inProgress':
-        badgeClass = 'task-state_warning';
-        badgeText = 'В работе';
-        break;
-      case 'submitted':
-      case 'hasSolution':
-        badgeClass = 'task-state_positive';
-        badgeText = 'Решение прикреплено';
-        break;
-      case 'reworking':
-      case 'revision':
-        badgeClass = 'task-state_negative';
-        badgeText = 'Можно доработать';
-        break;
-      case 'review':
-        badgeClass = 'task-state_base';
-        badgeText = 'На проверке';
-        break;
-      case 'failed':
-        badgeClass = 'task-state_negative';
-        badgeText = 'Не сдано';
-        hasCircle = false; // У "Не сдано" кружка нет
-        break;
-      case 'evaluated':
-        badgeClass = 'task-state_positive';
-        badgeText = `${score}/10`;
-        hasCircle = false; // У оценки кружка нет
-        break;
-      case 'skipped':
-        badgeClass = 'task-state_neutral';
-        badgeText = 'Метод скипа';
-        hasCircle = false;
-        // Для кастомного скипа оставляем жесткий фиолетовый
-        customStyle =
-          'background-color: #b516d7 !important; color: white !important; border: none !important;';
-        break;
-      default:
-        return;
-    }
-
-    if (!badgeText) return;
+    existingChips?.remove();
+    legacyChips.forEach((chip) => chip.remove());
 
     // --- ЛЕЙАУТ ---
     link.style.display = 'flex';
@@ -254,20 +308,32 @@ function addStatusChips(container, longreadToTaskMap) {
       h3.style.minWidth = '0';
     }
 
-    // Собираем HTML плашки
-    const circleHTML = hasCircle ? `<div class="circle"></div>` : '';
+    const chips = document.createElement('span');
+    chips.className = 'culms-overview-chips';
+    chips.dataset.longreadId = String(longreadId);
+    chips.dataset.signature = signature;
 
-    const badgeHTML = `
-      <cu-task-state-badge data-size="xs" class="${badgeClass} state-chip" data-longread-id="${longreadId}" data-state="${state}" style="${customStyle}">
-        ${circleHTML}
-        <span>${badgeText}</span>
-      </cu-task-state-badge>
-    `;
+    rendered.forEach((chip) => {
+      const badge = document.createElement('cu-task-state-badge');
+      badge.setAttribute('data-size', 'xs');
+      badge.className = `${chip.badgeClass} state-chip`;
+      badge.dataset.longreadId = String(longreadId);
+      badge.dataset.state = chip.state;
+      if (chip.customStyle) badge.setAttribute('style', chip.customStyle);
+      // Если заданий несколько, подсказка с названием помогает понять, где какой балл.
+      if (rendered.length > 1 && chip.name) badge.title = chip.name;
 
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = badgeHTML;
-    const badgeElement = tempDiv.firstElementChild;
+      if (chip.hasCircle) {
+        const circle = document.createElement('div');
+        circle.className = 'circle';
+        badge.appendChild(circle);
+      }
+      const text = document.createElement('span');
+      text.textContent = chip.badgeText;
+      badge.appendChild(text);
+      chips.appendChild(badge);
+    });
 
-    link.appendChild(badgeElement);
+    link.appendChild(chips);
   });
 }

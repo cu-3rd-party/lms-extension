@@ -102,6 +102,19 @@ cu-longread-nav .list__item a:hover span {
   color: var(--culms-dark-text-secondary) !important;
 }
 
+/* Страница профиля (/profile): ссылки на библиотеки ЮРАЙТ и Знаниум в
+   светлой теме тёмно-синие (--text-link) и с тёмными логотипами — на тёмном
+   фоне их почти не видно. Текст — в синий темы, логотипы — светлым силуэтом. */
+.library-links__link,
+.library-links__link:hover {
+  color: var(--culms-dark-text-link-hover) !important;
+}
+
+.library-links__link img {
+  filter: brightness(0) invert(1) !important;
+  opacity: 0.9;
+}
+
 /*BTDEV: Перенести дедлайн исправление*/
 tui-hint {
   background-color: var(--culms-dark-bg-secondary) !important;
@@ -547,6 +560,43 @@ cu-instance-list .no-instances {
 cu-instance-list .banner-text .text-secondary,
 cu-instance-list .not-found-text {
   color: var(--culms-dark-text-secondary) !important;
+}
+
+/* Страницы IT-сервисов на новом дизайне (LLM аккаунты, Репозитории): баннер
+   «О сервисе» — отдельный компонент cu-banner с фоном --graphite-black-25
+   (#f4f4f5 в светлой теме), под правила cu-instance-list не попадает. */
+cu-banner.banner {
+  background-color: var(--culms-dark-bg-secondary) !important;
+  color: var(--culms-dark-text-primary) !important;
+}
+
+cu-banner.banner .banner__content,
+cu-banner.banner .banner-text,
+cu-banner.banner .text-primary {
+  color: var(--culms-dark-text-primary) !important;
+}
+
+cu-banner.banner .text-secondary {
+  color: var(--culms-dark-text-tertiary) !important;
+}
+
+/* Бейдж владельца в карточке ресурса (LLM аккаунты): компонент задаёт
+   цвет текста инлайном через стиль `.owner-badge { color: rgb(0, 0, 0) }`. */
+.owner-badge {
+  color: var(--culms-dark-text-secondary) !important;
+  background-color: var(--culms-dark-bg-hover) !important;
+}
+
+/* Плашка предупреждений над страницами IT-сервисов: в светлой теме
+   ярко-жёлтая (--warning) с тёмным текстом — приглушаем до тёмно-янтарной. */
+.self-service-layout cu-layout-info-banner {
+  background-color: #4a3f1f !important;
+  color: #f5e2a8 !important;
+}
+
+.self-service-layout cu-layout-info-banner .close-button {
+  color: #f5e2a8 !important;
+  --cu-button-text-color: #f5e2a8 !important;
 }
 
 a:hover .cu-navtab__main-element-text,
@@ -16476,6 +16526,38 @@ section[cucourseselectioncard].main-section .text-secondary {
   color: var(--culms-dark-text-tertiary) !important;
 }
 
+/* Карточка «Успей выбрать» справа в шапке кампании и три шага под ней:
+   у всех элементов с атрибутом [cucourseselectioncard] LMS красит фон
+   в белый (`[cucourseselectioncard] { background-color: rgb(255, 255, 255) }`),
+   отдельных классов main-section/campaign-card правило не покрывает. */
+section[cucourseselectioncard].main-section__side,
+section[cucourseselectioncard].secondary-section {
+  background-color: var(--culms-dark-bg-secondary) !important;
+  color: var(--culms-dark-text-primary) !important;
+}
+
+section[cucourseselectioncard].main-section__side {
+  border-color: var(--culms-dark-border-primary) !important;
+}
+
+section[cucourseselectioncard].secondary-section .secondary-section__title {
+  color: var(--culms-dark-text-primary) !important;
+}
+
+section[cucourseselectioncard].secondary-section .text-secondary,
+section[cucourseselectioncard].main-section__side .text-secondary {
+  color: var(--culms-dark-text-tertiary) !important;
+}
+
+/* Сегменты прогресса кампании: пустые сегменты в светлой теме белые
+   (на белой карточке их не видно), на тёмном фоне они светятся белыми
+   полосками. Заливку тоже светлим — фирменный --expert-blue-600 тёмный. */
+cu-campaign-progress {
+  --campaign-progress-filled-color: var(--expert-blue-400) !important;
+  --campaign-progress-empty-color: var(--culms-dark-border-secondary) !important;
+  --campaign-progress-disabled-color: var(--culms-dark-border-primary) !important;
+}
+
 /* Кнопка «Написать в поддержку» */
 cu-campaign-overview .main-section a[tuibutton],
 cu-campaign-overview-main-content .main-section a[tuibutton],
@@ -16557,6 +16639,33 @@ section[cucourseselectioncard].courses-block__result tui-icon {
   color: var(--culms-dark-text-tertiary) !important;
 }
 
+/* =========================================================
+   ВЫБОР КУРСОВ ВНУТРИ КАМПАНИИ (/learn/courses-selection/{id}/{blockId})
+   ========================================================= */
+
+/* Шапка блока, карточки курсов и нижняя панель помечены атрибутом
+   [cucourseselectioncard], на который LMS вешает белый фон; у футера
+   в компоненте ещё и свой background: rgb(255, 255, 255). */
+cu-campaign-block [cucourseselectioncard],
+cu-campaign-block .footer {
+  background-color: var(--culms-dark-bg-secondary) !important;
+  color: var(--culms-dark-text-primary) !important;
+}
+
+cu-campaign-block .text-secondary {
+  color: var(--culms-dark-text-tertiary) !important;
+}
+
+/* Пустые сегменты навигации по блокам красились в --accent-pale, который
+   в тёмной теме равен фону страницы и на панели теряется. */
+cu-campaign-block .footer__navigation-list-item:not(.footer__navigation-list-item_active) {
+  background-color: var(--culms-dark-border-secondary) !important;
+}
+
+cu-campaign-block .footer__navigation-list-item:not(.footer__navigation-list-item_active):hover {
+  background-color: var(--culms-dark-bg-hover-light) !important;
+}
+
 :tui-root {
   tui-text-primary {
     color: var(--culms-dark-text-primary);
@@ -16594,6 +16703,23 @@ cu-sidebar-layout {
   --cu-site-badge-text-color: var(--culms-dark-text-secondary) !important;
   --cu-site-base-secondary-normal: var(--culms-dark-bg-hover) !important;
   --cu-site-base-background: var(--culms-dark-bg-secondary) !important;
+  /* Поверхности: от elevation-01 зависят панель спикера (tui-drawer),
+     от elevation-02 — карточки спикеров и обложки. В тёмной теме
+     разворачиваем шкалу вниз: 01 — фон страницы, 02 — карточка, 03 — hover. */
+  --cu-site-base-elevation-01: var(--culms-dark-bg-primary) !important;
+  --cu-site-base-elevation-02: var(--culms-dark-bg-secondary) !important;
+  --cu-site-base-elevation-03: var(--culms-dark-bg-hover) !important;
+  --cu-site-base-tertiary-normal: var(--culms-dark-bg-hover) !important;
+  --cu-site-base-tertiary-hover: var(--culms-dark-bg-hover-light) !important;
+  --cu-site-base-tertiary-pressed: var(--culms-dark-bg-hover) !important;
+  /* Акцентный фиолетовый и ссылки rich-text редактора: в светлой теме они
+     тёмные и теряются на тёмном фоне. */
+  --cu-site-text-accent-blue: #9485ff !important;
+  --cu-site-text-service-link-normal: var(--culms-dark-text-link-hover) !important;
+  --cu-site-text-service-link-hover: var(--culms-dark-text-secondary) !important;
+  --cu-site-text-service-link-pressed: var(--culms-dark-text-link-hover) !important;
+  --cu-site-text-service-link-visited: var(--culms-dark-text-link-hover) !important;
+  --cu-site-border-active: var(--culms-dark-border-hover-light) !important;
   --event-card-preview-bg: var(--culms-dark-bg-secondary) !important;
   --event-card-status-bg: var(--culms-dark-bg-secondary) !important;
   --event-card-status-border: var(--culms-dark-border-primary) !important;
@@ -16695,6 +16821,26 @@ cu-events-ui-event-card .card-cta .text__char {
 cu-hub-events-feature-event-view .section-title,
 cu-hub-events-ui-event-view .section-title {
   color: var(--culms-dark-text-primary) !important;
+}
+
+/* Карточка спикера: как и у карточки события, свой набор --speaker-card-*
+   на хосте компонента, без !important локальные светлые значения сильнее. */
+cu-hub-events-ui-event-speaker-card {
+  --speaker-card-bg: var(--culms-dark-bg-secondary) !important;
+  --speaker-card-bg-hover: var(--culms-dark-bg-hover) !important;
+  --speaker-card-border: var(--culms-dark-border-primary) !important;
+  --speaker-card-text: var(--culms-dark-text-primary) !important;
+  --speaker-card-text-accent: var(--culms-dark-text-link-hover) !important;
+  --speaker-card-text-secondary: var(--culms-dark-text-tertiary) !important;
+}
+
+/* Описание мероприятия: rich-text редактор сохраняет цвет текста инлайном
+   (`style="color: rgb(0, 0, 0)"`, `black`, `rgb(51, 51, 51)`), поэтому CSS
+   переменные темы его не перекрашивают и текст сливается с тёмным фоном.
+   Перебиваем инлайн-цвет на вторичный светлый. */
+cu-hub-events-ui-event-view cu-editor-socket [style*='color'] {
+  color: var(--culms-dark-text-secondary) !important;
+  -webkit-text-fill-color: var(--culms-dark-text-secondary) !important;
 }
 
 cu-hub-events-ui-event-view .info__dot {

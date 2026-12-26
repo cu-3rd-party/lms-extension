@@ -82,6 +82,11 @@ body.dark-theme .toggle-hint {
   color: #9aa0a6;
 }
 
+body.dark-theme .toggle-warning {
+  background-color: #4a3f1f;
+  color: #f5e2a8;
+}
+
 body.dark-theme .menu-tab {
   color: #c7c9cc;
 }

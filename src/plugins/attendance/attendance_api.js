@@ -1,14 +1,19 @@
 // attendance_api.js — посещаемость своих семинаров за семестр.
 //
-// LMS отдаёт посещаемость только по одному дню: список пар курса за дату
-// (`calendar-events/learn/courses/{id}/events/{дата}`, у своей пары
-// `isParticipant: true`) и id пар, на которых студент отмечен
-// (`v0/attendance/learn/courses/{id}/events/{дата}`). Чтобы собрать семестр,
-// нужно знать даты своих семинаров. Их даёт расписание
+// LMS отдаёт посещаемость только по одному дню:
+// `attendance/learn/courses/{id}/occurrences/{дата}` — пары курса за дату,
+// у своей пары `isParticipant: true` и сразу же отметка `isAttendee: true`
+// (с версии микросервиса 2026-12: старые `calendar-events/learn/.../events/{дата}`
+// и `v0/attendance/learn/.../events/{дата}` отвечают 404). Чтобы собрать
+// семестр, нужно знать даты своих семинаров. Их даёт расписание
 // (`students/me/timetables`): у каждого семинара день недели, интервал (раз в
 // одну или две недели) и границы. `eventId` в посещаемости — это id всей
 // серии занятий из расписания, а не одного дня, поэтому отметка ищется по
 // дате + id.
+//
+// Курсы: `attendance/learn/courses` — вместо старого `v0/...`. Открытость
+// посещаемости по курсу теперь в `attendanceEnabled`, а в `stats` поля
+// `attendeeCount`/`participantCount` (было `attendedCount`/`enrolledCount`).
 //
 // Лекции LMS в посещаемость не отдаёт вовсе — считаются только семинары.
 //
@@ -251,20 +256,14 @@
     if (!ctx.force && isFinal(cached, day)) return cached;
 
     const date = ymd(day);
-    const eventsUrl = `/calendar-events/learn/courses/${courseId}/events/${date}`;
-    const visitedUrl = `/v0/attendance/learn/courses/${courseId}/events/${date}`;
-    let events;
-    let visited;
-    if (sparse) {
-      events = await fetchJson(eventsUrl);
-      const hasMine = Array.isArray(events) && events.some((e) => e && e.isParticipant);
-      visited = hasMine ? await fetchJson(visitedUrl) : [];
-    } else {
-      [events, visited] = await Promise.all([fetchJson(eventsUrl), fetchJson(visitedUrl)]);
-    }
+    // Новый ответ LMS: `{ events: [...] }`, в каждом событии сразу и
+    // `isParticipant`, и `isAttendee` — второй запрос за отметками не нужен.
+    const payload = await fetchJson(`/attendance/learn/courses/${courseId}/occurrences/${date}`);
+    const events = Array.isArray(payload) ? payload : payload?.events;
+    const list = Array.isArray(events) ? events : [];
     const entry = {
       at: ctx.today,
-      mine: (Array.isArray(events) ? events : [])
+      mine: list
         .filter((e) => e && e.isParticipant)
         .map((e) => ({
           eventId: e.eventId,
@@ -273,9 +272,11 @@
           row: e.rowNumber ?? null,
           format: e.format || '',
           place: e.locationTitle || '',
-          hosts: (e.hosts || []).map((h) => String(h?.name || '').trim()).filter(Boolean),
+          hosts: (e.teachers || e.hosts || [])
+            .map((h) => String(typeof h === 'string' ? h : h?.name || '').trim())
+            .filter(Boolean),
         })),
-      visited: Array.isArray(visited) ? visited.map(String) : [],
+      visited: list.filter((e) => e && e.isAttendee).map((e) => String(e.eventId)),
     };
     ctx.cache[key] = entry;
     return entry;
@@ -381,9 +382,11 @@
     const pending = by('pending');
     const upcoming = by('upcoming');
     const settled = attended + missed;
-    const lmsTotal = Number(lmsStats?.enrolledCount);
+    // Новый API: `participantCount` / `attendeeCount`, старый — `enrolledCount` / `attendedCount`.
+    const lmsTotal = Number(lmsStats?.participantCount ?? lmsStats?.enrolledCount);
     const semester =
       Number.isFinite(lmsTotal) && lmsTotal > 0 ? lmsTotal : settled + pending + upcoming;
+    const lmsAttendedRaw = lmsStats?.attendeeCount ?? lmsStats?.attendedCount;
     return {
       attended,
       missed,
@@ -394,9 +397,7 @@
       left: Math.max(0, semester - settled - pending),
       max: Math.max(attended, semester - missed),
       rate: settled ? attended / settled : null,
-      lmsAttended: Number.isFinite(Number(lmsStats?.attendedCount))
-        ? Number(lmsStats.attendedCount)
-        : null,
+      lmsAttended: Number.isFinite(Number(lmsAttendedRaw)) ? Number(lmsAttendedRaw) : null,
     };
   }
 
@@ -441,7 +442,7 @@
     const now = new Date();
     const today = dayNumber(now);
     const [courses, timetables] = await Promise.all([
-      fetchJson('/v0/attendance/learn/courses?isArchived=false'),
+      fetchJson('/attendance/learn/courses?isArchived=false'),
       fetchJson('/students/me/timetables').catch((error) => {
         log('расписание не загрузилось', error);
         return [];
@@ -460,7 +461,10 @@
     const list = (Array.isArray(courses) ? courses : []).filter(
       (c) => c && c.courseId != null && (only == null || c.courseId === only)
     );
-    const open = list.filter((c) => c.isVisibleForStudents);
+    // В новом ответе LMS нет isVisibleForStudents — открытость посещаемости
+    // приходит в attendanceEnabled (старое поле оставлено запасным).
+    const isOpen = (c) => c.attendanceEnabled === true || c.isVisibleForStudents === true;
+    const open = list.filter(isOpen);
     // Число запросов заранее: по дню на прошедшее занятие (или на каждый день
     // семестра, если расписания по курсу нет).
     const progress = { done: 0, total: 0 };
@@ -479,7 +483,7 @@
           id: c.courseId,
           name: c.courseName || '',
           studentStatus: c.studentStatus || '',
-          visible: !!c.isVisibleForStudents,
+          visible: isOpen(c),
           lms: c.stats || null,
           hasSeminars: series.length > 0,
           sessions: [],
