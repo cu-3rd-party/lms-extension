@@ -12187,6 +12187,10 @@ tui-input-phone-international[data-size='s'] .t-country-select.t-country-select 
    здесь подключается после стилей LMS и перебивает этот сброс — ссылки
    (логотип, хлебные крошки, названия заданий) снова получают подчёркивание. */
 
+cu-notification-in-app-list a.cu-link {
+  border-bottom: none;
+}
+
 .cu-link_primary_on-dark,
 .cu-link_primary_on-dark:visited {
   color: var(--text-primary-on-dark);
