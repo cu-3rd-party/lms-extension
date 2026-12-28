@@ -58,8 +58,14 @@
 
   // Для интеграции с таймом нужен доступ ещё и к time.cu.ru (кука MMAUTHTOKEN).
   const TIME_HOST_ORIGINS = ['https://time.cu.ru/*'];
-  // Для интеграции с сервисами Яндекса нужен доступ к contest.yandex.ru (паспортные куки Яндекса).
-  const CONTEST_HOST_ORIGINS = ['https://contest.yandex.ru/*'];
+  // Для интеграции с сервисами Яндекса нужен доступ ко всем сервисам, чьи
+  // паспортные куки читаем (контест, календарь, почта, паспорт).
+  const CONTEST_HOST_ORIGINS = [
+    'https://contest.yandex.ru/*',
+    'https://calendar.yandex.ru/*',
+    'https://mail.yandex.ru/*',
+    'https://passport.yandex.ru/*',
+  ];
 
   function ensureOrigins(origins) {
     return new Promise((resolve) => {

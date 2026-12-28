@@ -3,18 +3,27 @@
 // mcp.lmsapi.cu3rd.ru сам ходит в calendar.yandex.ru, mail.yandex.ru и
 // contest.yandex.ru — браузер может быть закрыт. Режим только серверный (hosted).
 //
-// Все три сервиса авторизуются паспортными куками Яндекса (Session_id и
-// компания), поэтому отдаём все куки, видимые для contest.yandex.ru, одним
-// заголовком: он же проходит для календаря и почты. На сервере кука хранится
-// в двух сессиях (contest и ycal, почта ходит через ycal). Перелогин меняет
-// Session_id: пока интеграция включена, переливаем свежий набор на оба бекенда
-// из browser.cookies.onChanged. Удаление Session_id (выход) выключает интеграцию.
+// Все сервисы авторизуются паспортными куками Яндекса (Session_id и
+// компания), но набор и видимость кук у каждого свои (например, host-only
+// на конкретном домене), поэтому читаем куки со всех сервисов и склеиваем в
+// один Cookie-заголовок. На сервере кука хранится в двух сессиях (contest и
+// ycal, почта ходит через ycal). Перелогин меняет Session_id: пока интеграция
+// включена, переливаем свежий набор на оба бекенда из browser.cookies.onChanged.
+// Удаление Session_id (выход) выключает интеграцию.
 
 import browser from 'webextension-polyfill';
 import * as mcpApi from './mcp-api';
 import { mcpStudentId } from './mcp-loop';
 
-const CONTEST_ORIGIN = 'https://contest.yandex.ru';
+// Origin'ы сервисов Яндекса, у которых читаем паспортную сессию. Список
+// продублирован host-правами в manifest.config.js и в попапе (agent.js) —
+// при добавлении сервиса правь все три места.
+const YANDEX_ORIGINS = [
+  'https://contest.yandex.ru',
+  'https://calendar.yandex.ru',
+  'https://mail.yandex.ru',
+  'https://passport.yandex.ru',
+];
 // Куки, по которым сервисы Яндекса узнают студента; без неё сессии нет.
 const SESSION_COOKIE = 'Session_id';
 
@@ -29,16 +38,42 @@ async function isYandexEnabled(): Promise<boolean> {
   return stored[STORAGE_YANDEX_ENABLED] === true;
 }
 
-/** Cookie-заголовок паспортной сессии; нет Session_id — студент не залогинен. */
+/**
+ * Cookie-заголовок паспортной сессии; нет Session_id — студент не залогинен.
+ *
+ * Куки собираем со всех сервисов Яндекса, а не только с contest.yandex.ru:
+ * одна и та же .yandex.ru-кука может быть не видна на другом домене, а
+ * сервис-специфичные host-only куки (например, после входа через passport)
+ * нужны календарю и почте. Дубликаты (одинаковые domain/path/name) схлопываем.
+ */
 async function grabCookieHeader(): Promise<string> {
-  const cookies = await browser.cookies.getAll({ url: `${CONTEST_ORIGIN}/` });
-  if (!cookies.some((c) => c.name === SESSION_COOKIE && c.value)) {
+  const seen = new Set<string>();
+  const parts: string[] = [];
+
+  for (const origin of YANDEX_ORIGINS) {
+    // В Firefox host-право на конкретный сервис мог не выдаться — остальные
+    // сервисы всё равно проверяем, а не роняем всю интеграцию.
+    const cookies = await browser.cookies.getAll({ url: `${origin}/` }).catch((error: unknown) => {
+      console.warn(
+        `[MCP] не удалось прочитать куки ${origin}:`,
+        (error as Error)?.message || error
+      );
+      return [];
+    });
+    for (const cookie of cookies) {
+      if (!cookie.value) continue;
+      const key = `${cookie.domain}\u0000${cookie.path}\u0000${cookie.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      parts.push(`${cookie.name}=${cookie.value}`);
+    }
+  }
+
+  if (!parts.some((part) => part.startsWith(`${SESSION_COOKIE}=`))) {
     throw new Error('не нашёл сессию Яндекса — войдите в любой сервис Яндекса и попробуйте снова');
   }
-  return cookies
-    .filter((c) => c.value)
-    .map((c) => `${c.name}=${c.value}`)
-    .join('; ');
+
+  return parts.join('; ');
 }
 
 export interface YandexStates {
